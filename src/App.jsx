@@ -1,63 +1,92 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-const initialMessages = [
-  { id: "1", role: "user", content: "Merhaba!" },
-  {
-    id: "2",
-    role: "assistant",
-    content: "Merhaba, nasıl yardımcı olabilirim?",
-  },
-];
+function createMessage(role, content) {
+  return {
+    id: crypto.randomUUID(),
+    role,
+    content,
+  };
+}
 
-export default function App() {
-  const [messages, setMessages] = useState(initialMessages);
+function MessageBubble({ message }) {
+  const isUser = message.role === "user";
+
+  return (
+    <li>
+      <strong>{isUser ? "Sen" : "Asistan"}: </strong>
+      {message.content}
+    </li>
+  );
+}
+
+function MessageList({ messages, isTyping }) {
+  const bottomRef = useRef(null);
+
+  useEffect(() => {
+    bottomRef.current.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isTyping]);
+
+  return (
+    <div role="log">
+      <ul>
+        {messages.map((message) => (
+          <MessageBubble key={message.id} message={message} />
+        ))}
+      </ul>
+      {isTyping && <p>Yazıyor...</p>}
+      <div ref={bottomRef} />
+    </div>
+  );
+}
+
+function MessageInput({ onSend, disabled }) {
   const [text, setText] = useState("");
 
   function handleSubmit(event) {
     event.preventDefault();
 
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || disabled) return;
 
-    const newMessage = {
-      id: crypto.randomUUID(),
-      role: "user",
-      content: trimmed,
-    };
-    setMessages((current) => [...current, newMessage]);
+    onSend(trimmed);
     setText("");
+  }
+  return (
+    <form onSubmit={handleSubmit} style={{ marginLeft: 40 }}>
+      <input
+        type="text"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        placeholder="Mesajını yaz..."
+        aria-label="Mesaj"
+      />
+      <button type="submit" disabled={disabled}>
+        Gönder
+      </button>
+    </form>
+  );
+}
+
+export default function App() {
+  const [messages, setMessages] = useState([]);
+  const [isTyping, setIsTyping] = useState(false);
+
+  function handleSend(text) {
+    setMessages((current) => [...current, createMessage("user", text)]);
+    setIsTyping(true);
 
     setTimeout(() => {
-      const reply = {
-        id: crypto.randomUUID(),
-        role: "assistant",
-        content: "Bu sahte bir cevap.",
-      };
+      const reply = createMessage("assistant", "Bu sahte bir cevap");
       setMessages((current) => [...current, reply]);
+      setIsTyping(false);
     }, 1000);
   }
 
   return (
     <main>
       <h1> AI Chat</h1>
-      <ul>
-        {messages.map((message) => (
-          <li key={message.id}>
-            <strong>{message.role === "user" ? "Sen" : "Asistan"}:</strong>{" "}
-            {message.content}
-          </li>
-        ))}
-      </ul>
-      <form onSubmit={handleSubmit} style={{ marginLeft: 40 }}>
-        <input
-          type="text"
-          placeholder="Mesajını yaz..."
-          aria-label="Mesaj"
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-        />
-        <button type="submit">Gönder</button>
-      </form>
+      <MessageList messages={messages} isTyping={isTyping} />
+      <MessageInput onSend={handleSend} disabled={isTyping} />
     </main>
   );
 }
