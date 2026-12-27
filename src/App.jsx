@@ -26,8 +26,11 @@ export default function App() {
   }
 
   return (
-    <main>
-      <h1> AI Chat</h1>
+    <main className="mx-auto flex h-dvh max-w-2xl flex-col bg-white text-gray-900">
+      <header className="border-b border-gray-200 p-4">
+        <h1 className="text-xl font-semibold"> AI Chat</h1>
+      </header>
+
       <MessageList messages={messages} isTyping={isTyping} />
       <MessageInput onSend={handleSend} disabled={isTyping} />
     </main>
